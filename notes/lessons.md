@@ -305,3 +305,16 @@ so the server stays up and answers 500. Why it mattered (#135): the payments
 config check was meant to refuse to start by throwing; the T15 test showed the
 server serving. To refuse a start, log the reason and `process.exit(1)` inside
 the `NEXT_RUNTIME === "nodejs"` branch of `instrumentation.ts`.
+
+## On PG 18 a deferred AFTER trigger runs as the role active when the event was queued
+Not as the session user at COMMIT, so a deferred check needs no SECURITY DEFINER:
+a later definer function owned by the owner role queues, and runs, the check as
+that owner. Why it mattered (#136): the deferred lines-sum check stayed SECURITY
+INVOKER like the other four functions, and a spec control that assumed the old
+behaviour could never have gone red.
+
+## Postgres reports the first failing CHECK in constraint-name order
+When a row breaks several CHECKs, the error names the alphabetically first one,
+so a test that expects one named CHECK must use values that break only that
+rule. Why it mattered (#136): the first SI8 test list named constraints that
+Postgres would never report (e.g. quantity 0 reports `_amount_check`).
